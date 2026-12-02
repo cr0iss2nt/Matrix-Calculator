@@ -2,22 +2,21 @@ class Matrix:
     # auxiliary boolean functions
     @staticmethod
     def isint(a):
-        return isinstance(a, int)
+        return isinstance(a, int) and not isinstance(a, bool)
 
-    def ismatrix(self):
-        return isinstance(self, Matrix)
+    @staticmethod
+    def isnum(a):
+        return isinstance(a, (int, float)) and not isinstance(a, bool)
+
+    @staticmethod
+    def ismatrix(a):
+        return isinstance(a, Matrix)
 
     def isinlimit(self, row, col):
-        if 0 <= row < self.rows and 0 <= col < self.cols:
-            return True
-        else:
-            return False
+        return 0 <= row < self.rows and 0 <= col < self.cols
 
     def issamesize(self, other):
-        if self.rows == other.rows and self.cols == other.cols:
-            return True
-        else:
-            return False
+        return self.rows == other.rows and self.cols == other.cols
 
     # initialization and construction
     def __init__(self, rows, cols):
@@ -31,11 +30,9 @@ class Matrix:
     def set(self, row, col, obj):
         if not (self.isint(row) and self.isint(col)):
             raise ValueError("Некорректный ввод")
-            return
-        if not (self.isinlimit(row, col)):
+        if not self.isinlimit(row, col):
             raise ValueError("Выход за пределы матрицы")
-            return
-        if self.isint(obj):
+        if self.isnum(obj):
             self.matrix[row][col] = obj
         else:
             raise ValueError("Некорректный ввод")
@@ -50,14 +47,12 @@ class Matrix:
 
         return "\n".join(lines)
 
-    # linear operations
+    # addition, substraction, comparision
     def __add__(self, other):
-        if not(other.ismatrix()):
-            raise ValueError("Нельзя складывать матрицы и не матрицы")
-            return None
-        if not(Matrix.issamesize(self, other)):
-            raise RuntimeError("Матрицы разных размеров")
-            return None
+        if not self.ismatrix(other):
+            raise TypeError("Нельзя складывать матрицы и не матрицы")
+        if not self.issamesize(other):
+            raise ValueError("Матрицы разных размеров")
         result = Matrix(self.rows, self.cols)
         for i in range(result.rows):
             for j in range(result.cols):
@@ -65,17 +60,72 @@ class Matrix:
         return result
 
     def __sub__(self, other):
-        if not(other.ismatrix()):
-            raise ValueError("Нельзя складывать матрицы и не матрицы")
-            return None
-        if not(Matrix.issamesize(self, other)):
-            raise RuntimeError("Матрицы разных размеров")
-            return None
+        if not self.ismatrix(other):
+            raise TypeError("Нельзя вычитать матрицы и не матрицы")
+        if not self.issamesize(other):
+            raise ValueError("Матрицы разных размеров")
         result = Matrix(self.rows, self.cols)
         for i in range(result.rows):
             for j in range(result.cols):
                 result.matrix[i][j] = self.matrix[i][j] - other.matrix[i][j]
         return result
 
-    
-            
+    def __eq__(self, other):
+        if not self.ismatrix(other):
+            return False
+        if not self.issamesize(other):
+            return False
+        for i in range(self.rows):
+            for j in range(self.cols):
+                if self.matrix[i][j] != other.matrix[i][j]:
+                    return False
+        return True
+
+    # multiplication, division, tranposition
+    def __mul__(self, other):
+        if self.isnum(other):
+            # scalar multiplication
+            result = Matrix(self.rows, self.cols)
+            for i in range(self.rows):
+                for j in range(self.cols):
+                    result.matrix[i][j] = self.matrix[i][j] * other
+            return result
+        if self.ismatrix(other):
+            # matrix multiplication
+            if self.cols == other.rows:
+                result = Matrix(self.rows, other.cols)
+                for i in range(self.rows):
+                    for j in range(other.cols):
+                        total = 0
+                        for k in range(self.cols):
+                            total += self.matrix[i][k] * other.matrix[k][j]
+                        result.matrix[i][j] = total
+                return result
+            else:
+                raise ValueError("Операция умножения не определена для данных матриц")
+        raise TypeError("Матрицу можно умножать только на число или другую матрицу")
+
+    def __rmul__(self, other):
+        if self.isnum(other):
+            return self.__mul__(other)
+        raise TypeError("Матрицу можно умножать только на число или другую матрицу")
+
+    def __truediv__(self, other):
+        if not self.isnum(other):
+            raise TypeError("Матрицу можно делить только на число")
+        if other == 0:
+            raise ZeroDivisionError("Деление матрицы на ноль невозможно")
+        result = Matrix(self.rows, self.cols)
+        for i in range(self.rows):
+            for j in range(self.cols):
+                result.matrix[i][j] = self.matrix[i][j] / other
+        return result
+
+    #transposition
+    def transpose(self):
+        result = Matrix(self.cols, self.rows)
+        for i in range(self.rows):
+            for j in range(self.cols):
+                result.matrix[j][i] = self.matrix[i][j]
+        return result
+         
