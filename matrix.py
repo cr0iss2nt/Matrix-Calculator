@@ -22,13 +22,35 @@ class Matrix:
         return self.rows == self.cols
 
     # initialization and construction
-    def __init__(self, rows, cols):
-        if self.isint(rows) and self.isint(cols) and rows > 0 and cols > 0:
-            self.rows = rows
-            self.cols = cols
-            self.matrix = [[0] * cols for _ in range(rows)]
+    def __init__(self, rows, cols=None):
+        # rows is a 2D-list, cols is not given
+        if cols is None:
+            data = rows
+            if not isinstance(data, list) or len(data) == 0:
+                raise ValueError("Некорректный ввод")
+            if not all(isinstance(row, list) and len(row) > 0 for row in data):
+                raise ValueError("Некорректный ввод")
+
+            num_cols = len(data[0])
+            for row in data:
+                if len(row) != num_cols:
+                    raise ValueError("Все строки матрицы должны быть одинаковой длины")
+                if not all(self.isnum(val) for val in row):
+                    raise ValueError("Матрица может содержать только числа")
+
+            self.rows = len(data)
+            self.cols = num_cols
+            self.matrix = [row[:] for row in data]
+
+        # rows and cols are integer numbers
         else:
-            raise ValueError("Некорректный ввод")
+            if self.isint(rows) and self.isint(cols) and rows > 0 and cols > 0:
+                self.rows = rows
+                self.cols = cols
+                self.matrix = [[0] * cols for _ in range(rows)]
+            else:
+                raise ValueError("Некорректный ввод")
+
 
     def set(self, row, col, obj):
         if not (self.isint(row) and self.isint(col)):
@@ -41,14 +63,16 @@ class Matrix:
             raise ValueError("Некорректный ввод")
 
     def __str__(self):
-        col_widths = [max(len(str(self.matrix[r][c])) for r in range(self.rows)) for c in range(self.cols)]
+        col_widths = [max(len(str(round(self.matrix[r][c], 4))) for r in range(self.rows)) for c in range(self.cols)]
 
         lines = []
         for row in self.matrix:
-            formatted_row = "  ".join(f"{val:>{col_widths[c]}}" for c, val in enumerate(row))
+            formatted_row = "  ".join(f"{round(val, 4):>{col_widths[c]}}" for c, val in enumerate(row))
             lines.append(f"| {formatted_row} |")
 
         return "\n".join(lines)
+
+    __repr__ = __str__
 
     # addition, substraction, comparision
     def __add__(self, other):
@@ -124,12 +148,26 @@ class Matrix:
                 result.matrix[i][j] = self.matrix[i][j] / other
         return result
 
-    # transposition
+    # another simple functions
     def transpose(self):
         result = Matrix(self.cols, self.rows)
         for i in range(self.rows):
             for j in range(self.cols):
                 result.matrix[j][i] = self.matrix[i][j]
+        return result
+
+    def __neg__(self):
+        return self * -1
+
+    def __pow__(self, pow):
+        if not self.issquare():
+            raise ValueError("Возведение в степень доступно только для квадратных матриц")
+        if not (self.isint(pow) and pow > 0):
+            raise ValueError("Степень должна быть целым положительным числом")
+        result = Matrix(self.rows, self.cols)
+        result.matrix = [row[:] for row in self.matrix]
+        for i in range(pow - 1):
+            result = self * result
         return result
 
     # determinant
