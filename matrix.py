@@ -205,3 +205,35 @@ class Matrix:
         new_matrix = Matrix(n, n)
         new_matrix.matrix = copy
         return new_matrix, sign
+
+    # invertion
+    def invert(self):
+        if not self.issquare():
+            raise ValueError("Обратная матрица существует только для квадратной матрицы")
+        #gauss-jordan method
+        copy = [row[:] for row in self.matrix]
+        n = self.rows
+        ed_mtx = Matrix(n, n)
+        for m in range(n):
+            ed_mtx.matrix[m][m] = 1
+        for i in range(n):
+            if abs(copy[i][i]) < 1e-12:
+                j = i + 1
+                while j < n and abs(copy[j][i]) < 1e-12:
+                    j += 1
+                if j == n:
+                    raise ValueError("Матрица вырожденная, обратной матрицы не существует")
+                copy[i], copy[j], ed_mtx.matrix[i], ed_mtx.matrix[j] = copy[j], copy[i], ed_mtx.matrix[j], ed_mtx.matrix[i]
+            pivot = copy[i][i]
+            for k in range(n):
+                copy[i][k] /= pivot
+                ed_mtx.matrix[i][k] /= pivot
+            for j in range(n):
+                if i == j:
+                    continue
+                fac = copy[j][i]
+                for k in range(n):
+                    copy[j][k] -= fac * copy[i][k]
+                    ed_mtx.matrix[j][k] -= fac * ed_mtx.matrix[i][k]
+        return ed_mtx
+    
